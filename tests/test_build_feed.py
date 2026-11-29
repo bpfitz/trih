@@ -43,7 +43,14 @@ def test_full_build():
     series = {s["name"]: s for s in data["series"]}
 
     assert len(data["episodes"]) == len(make_fixture.ITEMS)
+    # renamed parts are joined; a following unrelated Part 1 is not
+    assert [eps_by_id(data, i)["n"] for i in series["Medieval Treason"]["eps"]] == [248, 249]
+    assert [eps_by_id(data, i)["n"] for i in series["The Rise of the Nazis"]["eps"]] == [295, 296, 297]
+    assert [eps_by_id(data, i)["n"] for i in series["Alfred the Great"]["eps"]] == [250, 251]
+    assert eps["252. The World Cup: British Imperialism (Part 1)"]["series"] is None
+
     assert set(series) == {
+        "Medieval Treason", "The Rise of the Nazis", "Alfred the Great",
         "World Cup of Kings and Queens", "12 Days", "Crossing the Rubicon", "1922",
         "The Terror", "King Arthur", "The Suez Crisis", "The Charge of the Light Brigade",
         "The Death of Captain Cook",

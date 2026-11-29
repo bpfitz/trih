@@ -1,5 +1,16 @@
 {
-  "_help": "Fix series grouping by hand. series_by_episode_number forces an episode (by its number) into a named series. never_group lists series names that should never be grouped, even if titles match.",
+  "_help": "Fix series grouping by hand. series_by_episode_number forces an episode (by its number) into a named series. never_group lists series names that should never be grouped. series_names renames a series, keyed by the episode number of its first part.",
   "series_by_episode_number": {},
-  "never_group": []
+  "never_group": [],
+  "series_names": {
+    "677": "National Anthems",
+    "683": "The Founding Fathers",
+    "209": "London",
+    "491": "History's Greatest Beards",
+    "463": "Elections",
+    "248": "Treason",
+    "421": "Carthage",
+    "195": "Cleopatra",
+    "218": "Justinian & Theodora"
+  }
 }

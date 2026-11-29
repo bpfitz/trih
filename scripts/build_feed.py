@@ -178,6 +178,62 @@ def _ts(ep: dict) -> float:
     return 0.0
 
 
+def merge_renamed_parts(groups: list[list[dict]], never_group: set[str]) -> list[list[dict]]:
+    """Join series whose parts were given different names.
+
+    e.g. "248. Medieval Treason (Part 1)" + "249. Treason in Modern Britain (Part 2)",
+    or   "295. The Rise of the Nazis (Part 1)" + "296. The Nazis: ... (Part 2)".
+    Group B is appended to group A when B starts with part k+1 (k >= 1), A ends
+    with part k, their episode numbers are consecutive and they're close in time.
+    """
+    groups = sorted(groups, key=lambda g: (_ts(g[0]), g[0]["n"] or 0))
+    by_last_number: dict[int, list[dict]] = {}
+    merged: list[list[dict]] = []
+    for grp in groups:
+        first = grp[0]
+        prev = by_last_number.get(first["n"] - 1) if first["n"] is not None else None
+        if (
+            prev is not None
+            and first["part"] is not None and first["part"] > 1
+            and prev[-1]["part"] == first["part"] - 1
+            and (_ts(first) - _ts(prev[-1])) / 86400 <= MAX_GAP_DAYS
+            and first["_key"] not in never_group and prev[0]["_key"] not in never_group
+        ):
+            del by_last_number[prev[-1]["n"]]
+            prev.extend(grp)
+            target = prev
+        else:
+            merged.append(grp)
+            target = grp
+        if target[-1]["n"] is not None:
+            by_last_number[target[-1]["n"]] = target
+    return merged
+
+
+def merge_same_name(groups: list[list[dict]], never_group: set[str]) -> list[list[dict]]:
+    """Re-join same-named groups split by a gap in part numbers (e.g. Part 3 then Part 5)."""
+    groups = sorted(groups, key=lambda g: (_ts(g[0]), g[0]["n"] or 0))
+    last_by_key: dict[str, list[dict]] = {}
+    merged: list[list[dict]] = []
+    for grp in groups:
+        first = grp[0]
+        prev = last_by_key.get(first["_key"])
+        if (
+            prev is not None
+            and first["_key"] not in never_group
+            and first["part"] is not None and prev[-1]["part"] is not None
+            and first["part"] > prev[-1]["part"] and first["part"] > 1
+            and (_ts(first) - _ts(prev[-1])) / 86400 <= MAX_GAP_DAYS
+        ):
+            prev.extend(grp)
+            target = prev
+        else:
+            merged.append(grp)
+            target = grp
+        last_by_key[target[-1]["_key"]] = target
+    return merged
+
+
 def group_series(episodes: list[dict], overrides: dict | None = None) -> list[dict]:
     """Assign ep['series'] ids and return the list of multi-episode series."""
     overrides = overrides or {}
@@ -202,8 +258,8 @@ def group_series(episodes: list[dict], overrides: dict | None = None) -> list[di
             gap_days = (_ts(ep) - _ts(last)) / 86400
             if gap_days > MAX_GAP_DAYS:
                 start_new = True
-            elif ep["part"] is not None and last["part"] is not None and ep["part"] <= last["part"]:
-                start_new = True  # part numbering restarted -> a new series
+            elif ep["part"] is not None and last["part"] is not None and ep["part"] != last["part"] + 1:
+                start_new = True  # restarted or skipped; skips are re-joined in merge_same_name
             elif ep["part"] == 1:
                 start_new = True
         if start_new:
@@ -212,6 +268,10 @@ def group_series(episodes: list[dict], overrides: dict | None = None) -> list[di
             open_groups[key] = grp
         else:
             grp.append(ep)
+
+    groups = merge_renamed_parts(groups, never_group)
+    groups = merge_same_name(groups, never_group)
+    names_by_first = overrides.get("series_names", {})
 
     series = []
     used_ids: set[str] = set()
@@ -232,7 +292,7 @@ def group_series(episodes: list[dict], overrides: dict | None = None) -> list[di
                 ep["part"] = i
         series.append({
             "id": sid,
-            "name": first["seriesName"],
+            "name": names_by_first.get(str(first["n"])) or first["seriesName"],
             "eps": [e["id"] for e in grp],
             "start": grp[0]["date"],
             "end": grp[-1]["date"],
