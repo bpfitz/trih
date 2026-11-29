@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>The Rest Is History</title>
+  <meta name="theme-color" content="#16130f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TRIH">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="back" id="backBtn" aria-label="Back" hidden>‹</button>
+    <h1 id="viewTitle">The Rest Is History</h1>
+  </header>
+
+  <main id="view" aria-live="polite"></main>
+
+  <!-- Mini player -->
+  <div class="mini" id="mini" hidden>
+    <img id="miniImg" alt="">
+    <div class="mini-text" id="miniOpen">
+      <div class="mini-title" id="miniTitle"></div>
+      <div class="mini-bar"><span id="miniBar"></span></div>
+    </div>
+    <button class="icon-btn" id="miniPlay" aria-label="Play/pause">▶</button>
+  </div>
+
+  <!-- Full player sheet -->
+  <section class="sheet" id="sheet" hidden>
+    <button class="sheet-close" id="sheetClose" aria-label="Close player">⌄</button>
+    <img id="pImg" class="p-img" alt="">
+    <div class="p-series" id="pSeries"></div>
+    <div class="p-title" id="pTitle"></div>
+    <input type="range" id="pSeek" min="0" max="1000" value="0" aria-label="Seek">
+    <div class="p-times"><span id="pCur">0:00</span><span id="pRem">-0:00</span></div>
+    <div class="p-controls">
+      <button class="icon-btn big" id="pBack" aria-label="Back 15 seconds">↺15</button>
+      <button class="icon-btn huge" id="pPlay" aria-label="Play/pause">▶</button>
+      <button class="icon-btn big" id="pFwd" aria-label="Forward 30 seconds">30↻</button>
+    </div>
+    <div class="p-extra">
+      <button class="chip" id="pSpeed">1×</button>
+      <button class="chip" id="pSleep">Sleep: off</button>
+      <button class="chip" id="pNext">Next part ›</button>
+    </div>
+  </section>
+
+  <nav class="tabs">
+    <a href="#/" data-tab="home">Home</a>
+    <a href="#/series" data-tab="series">Series</a>
+    <a href="#/all" data-tab="all">Episodes</a>
+    <a href="#/more" data-tab="more">More</a>
+  </nav>
+
+  <audio id="audio" preload="none"></audio>
+  <script src="app.js"></script>
+</body>
+</html>

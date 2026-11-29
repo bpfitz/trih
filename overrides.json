@@ -1,0 +1,5 @@
+{
+  "_help": "Fix series grouping by hand. series_by_episode_number forces an episode (by its number) into a named series. never_group lists series names that should never be grouped, even if titles match.",
+  "series_by_episode_number": {},
+  "never_group": []
+}
