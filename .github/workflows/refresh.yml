@@ -23,7 +23,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      # Always start from the newest commit on main, not the commit the run was
+      # queued against. Re-runs and delayed scheduled runs otherwise build on a
+      # stale commit and their push is rejected.
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-python@v5
         with:
@@ -36,16 +41,31 @@ jobs:
         run: python scripts/build_feed.py
 
       - name: Commit episodes.json if it changed
+        # If main moved while this run was working, re-base onto the newest main
+        # (keeping our freshly built episodes.json) and try again.
         run: |
-          if [[ -n "$(git status --porcelain episodes.json)" ]]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp episodes.json "$RUNNER_TEMP/episodes.json"
+          for attempt in 1 2 3; do
+            git fetch --quiet origin main
+            git reset --quiet --hard origin/main
+            cp "$RUNNER_TEMP/episodes.json" episodes.json
+            if [[ -z "$(git status --porcelain episodes.json)" ]]; then
+              echo "No new episodes"
+              exit 0
+            fi
             git add episodes.json
-            git commit -m "Update episodes"
-            git push
-          else
-            echo "No new episodes"
-          fi
+            git commit --quiet -m "Update episodes"
+            if git push --quiet origin HEAD:main; then
+              echo "Pushed on attempt $attempt"
+              exit 0
+            fi
+            echo "Push rejected (main moved); retrying..."
+            sleep $((attempt * 5))
+          done
+          echo "Could not push after 3 attempts" >&2
+          exit 1
 
       - name: Stamp app version (forces phones to pick up new app code)
         run: sed -i "s/__BUILD__/${GITHUB_SHA::8}-${GITHUB_RUN_NUMBER}/" sw.js
