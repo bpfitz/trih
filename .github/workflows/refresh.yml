@@ -17,11 +17,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build-deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       # Always start from the newest commit on main, not the commit the run was
       # queued against. Re-runs and delayed scheduled runs otherwise build on a
@@ -79,5 +76,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  # Deploying in its own job (GitHub's recommended Pages layout) gives the
+  # uploaded site a few seconds to show up. Deploying in the same job right
+  # after the upload sometimes failed with "No artifacts named github-pages".
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
